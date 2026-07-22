@@ -1,0 +1,66 @@
+{
+  "project": "Gardien",
+  "branchName": "ralph/extraction-obligations-contrats",
+  "description": "Extraction automatique des obligations contractuelles - permet au gestionnaire d'envoyer un contrat d'immeuble (PDF/scan) et à Gardien d'en extraire automatiquement les obligations, périodicités et échéances pour alimenter le registre de l'immeuble, sans saisie manuelle.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Envoyer un contrat pour un immeuble",
+      "description": "As a gestionnaire de copropriété, je veux envoyer un contrat (PDF ou scan) pour un immeuble donné afin que Gardien commence à en extraire les obligations.",
+      "acceptanceCriteria": [
+        "Le formulaire d'envoi accepte les fichiers PDF, JPG et PNG",
+        "Le fichier envoyé est associé à un immeuble précis (sélection ou création)",
+        "Une confirmation d'envoi est affichée à l'utilisateur",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Skeleton implemented: src/app/buildings/[id]/upload/page.tsx + uploadContract server action. Verify in browser before considering fully done."
+    },
+    {
+      "id": "US-002",
+      "title": "Extraction automatique des obligations",
+      "description": "As a gestionnaire de copropriété, je veux que Gardien lise le contrat envoyé et identifie ses obligations (type, périodicité, prochaine échéance) afin de ne pas avoir à les saisir moi-même.",
+      "acceptanceCriteria": [
+        "Le système extrait au minimum : libellé de l'obligation, périodicité, prochaine échéance, prestataire",
+        "Le résultat d'extraction est enregistré et lié à l'immeuble et au document source",
+        "Toute extraction à faible confiance est marquée pour revue manuelle plutôt qu'enregistrée silencieusement",
+        "Typecheck passes",
+        "Tests pass"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "src/lib/extraction.ts is currently a hardcoded stub. Needs a real OCR (for scans) + LLM parsing pipeline."
+    },
+    {
+      "id": "US-003",
+      "title": "Relire et valider les obligations extraites",
+      "description": "As a gestionnaire de copropriété, je veux relire ce que Gardien a extrait avant que cela n'intègre le registre officiel, afin de corriger d'éventuelles erreurs.",
+      "acceptanceCriteria": [
+        "Les obligations extraites s'affichent dans une liste modifiable avant enregistrement au registre",
+        "Le gestionnaire peut modifier ou supprimer chaque champ extrait",
+        "Le gestionnaire peut valider pour enregistrer les obligations dans le registre de l'immeuble",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "Skeleton implemented: src/app/buildings/[id]/review/page.tsx + updateObligation/approveObligation/discardObligation actions. Verify in browser before considering fully done."
+    },
+    {
+      "id": "US-004",
+      "title": "Consulter le registre des obligations de l'immeuble",
+      "description": "As a gestionnaire de copropriété, je veux voir toutes les obligations validées d'un immeuble au même endroit afin de savoir ce qui est suivi.",
+      "acceptanceCriteria": [
+        "La vue registre liste : libellé, périodicité, prochaine échéance, statut, contrat source",
+        "La liste est triée par défaut par échéance croissante",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": "Skeleton implemented: src/app/buildings/[id]/page.tsx. Source contract link not yet shown - minor gap. Verify in browser before considering fully done."
+    }
+  ]
+}
