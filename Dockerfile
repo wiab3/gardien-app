@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm install
 COPY . .
+# Dummy value so Next's build-time page data collection can load src/db/index.ts.
+# The real DATABASE_URL is injected at container runtime via docker-compose.
+ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 RUN npm run build
 
 FROM node:20-alpine AS run
