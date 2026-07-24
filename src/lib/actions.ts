@@ -6,8 +6,10 @@ import { eq } from "drizzle-orm";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/db";
-import { buildings, contracts, obligations } from "@/db/schema";
+import { buildings, contracts, obligations, user as userTable } from "@/db/schema";
 import { extractObligationsFromContract } from "@/lib/extraction";
+import { auth } from "@/lib/auth";
+import { requireAdministrateur } from "@/lib/access";
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "./storage/contracts";
 
@@ -96,4 +98,31 @@ export async function discardObligation(obligationId: number, buildingId: number
   await db.delete(obligations).where(eq(obligations.id, obligationId));
 
   revalidatePath(`/buildings/${buildingId}/review`);
+}
+
+// Story 1.3: an Administrateur creates a Gestionnaire account, rattaché to
+// their own Cabinet. requireAdministrateur() is the real enforcement point
+// (AC 2) — the /administration page redirect is UX only, not protection.
+export async function createGestionnaireAccount(formData: FormData) {
+  const adminSession = await requireAdministrateur();
+
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "").trim();
+
+  if (!email || !password) {
+    throw new Error("Email et mot de passe sont requis");
+  }
+
+  // signUpEmail cannot receive role/cabinetId (input: false, see auth.ts) —
+  // patched immediately after, same pattern as provision-cabinet.ts.
+  await auth.api.signUpEmail({
+    body: { name: email, email, password },
+  });
+
+  await db
+    .update(userTable)
+    .set({ role: "gestionnaire", cabinetId: adminSession.user.cabinetId })
+    .where(eq(userTable.email, email));
+
+  revalidatePath("/administration");
 }

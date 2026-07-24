@@ -26,7 +26,14 @@ export default async function HomePage() {
     <div className="space-y-10">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted">Connecté en tant que {session.user.email}</p>
-        <LogoutButton />
+        <div className="flex items-center gap-4">
+          {session.user.role === "administrateur" ? (
+            <Link href="/administration" className="text-sm text-muted hover:underline">
+              Administration
+            </Link>
+          ) : null}
+          <LogoutButton />
+        </div>
       </div>
 
       <section>
