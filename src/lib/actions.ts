@@ -2,11 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/db";
-import { buildings, contracts, obligations, user as userTable } from "@/db/schema";
+import {
+  buildings,
+  contracts,
+  obligations,
+  user as userTable,
+  assignments,
+} from "@/db/schema";
 import { extractObligationsFromContract } from "@/lib/extraction";
 import { auth } from "@/lib/auth";
 import { requireAdministrateur } from "@/lib/access";
@@ -123,6 +129,67 @@ export async function createGestionnaireAccount(formData: FormData) {
     .update(userTable)
     .set({ role: "gestionnaire", cabinetId: adminSession.user.cabinetId })
     .where(eq(userTable.email, email));
+
+  revalidatePath("/administration");
+}
+
+// Story 1.4: verifies both the target Gestionnaire and the target Immeuble
+// belong to the calling Administrateur's own Cabinet — this check IS AC 1
+// ("des Immeubles de mon Cabinet"), not a nice-to-have on top of it.
+async function assertSameCabinet(cabinetId: number, gestionnaireId: string, buildingId: number) {
+  const [gestionnaire] = await db
+    .select()
+    .from(userTable)
+    .where(
+      and(
+        eq(userTable.id, gestionnaireId),
+        eq(userTable.role, "gestionnaire"),
+        eq(userTable.cabinetId, cabinetId),
+      ),
+    );
+  if (!gestionnaire) {
+    throw new Error("Ce Compte n'est pas un Gestionnaire de votre Cabinet");
+  }
+
+  const [building] = await db
+    .select()
+    .from(buildings)
+    .where(and(eq(buildings.id, buildingId), eq(buildings.cabinetId, cabinetId)));
+  if (!building) {
+    throw new Error("Cet Immeuble n'appartient pas à votre Cabinet");
+  }
+}
+
+export async function assignBuildingToGestionnaire(gestionnaireId: string, buildingId: number) {
+  const adminSession = await requireAdministrateur();
+  if (adminSession.user.cabinetId == null) {
+    throw new Error("Votre Compte n'est rattaché à aucun Cabinet");
+  }
+
+  await assertSameCabinet(adminSession.user.cabinetId, gestionnaireId, buildingId);
+
+  await db
+    .insert(assignments)
+    .values({ userId: gestionnaireId, buildingId })
+    .onConflictDoNothing();
+
+  revalidatePath("/administration");
+}
+
+export async function unassignBuildingFromGestionnaire(
+  gestionnaireId: string,
+  buildingId: number,
+) {
+  const adminSession = await requireAdministrateur();
+  if (adminSession.user.cabinetId == null) {
+    throw new Error("Votre Compte n'est rattaché à aucun Cabinet");
+  }
+
+  await assertSameCabinet(adminSession.user.cabinetId, gestionnaireId, buildingId);
+
+  await db
+    .delete(assignments)
+    .where(and(eq(assignments.userId, gestionnaireId), eq(assignments.buildingId, buildingId)));
 
   revalidatePath("/administration");
 }

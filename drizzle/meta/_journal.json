@@ -15,6 +15,13 @@
       "when": 1784898809621,
       "tag": "0001_keen_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1784902947350,
+      "tag": "0002_aspiring_harrier",
+      "breakpoints": true
     }
   ]
 }

@@ -52,7 +52,7 @@ development_status:
   1-1-provisionnement-cabinet-administrateur: review
   1-2-connexion-compte: review
   1-3-creation-compte-gestionnaire: review
-  1-4-assignation-gestionnaire-immeubles: backlog
+  1-4-assignation-gestionnaire-immeubles: review
   1-5-acces-scope-par-role: backlog
   epic-1-retrospective: optional
 

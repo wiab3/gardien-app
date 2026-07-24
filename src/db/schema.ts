@@ -8,6 +8,7 @@ import {
   date,
   boolean,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const cabinets = pgTable("cabinets", {
@@ -143,6 +144,26 @@ export const verification = pgTable(
       .notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+// ASSIGNATION (ARCHITECTURE-SPINE.md ERD) — Compte (Gestionnaire) ↔ Immeuble.
+// Consumed by requireBuildingAccess (AD-6, Story 1.5) — this story only
+// manages the rows, it doesn't enforce access with them yet.
+export const assignments = pgTable(
+  "assignments",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    buildingId: integer("building_id")
+      .notNull()
+      .references(() => buildings.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("assignments_user_building_idx").on(table.userId, table.buildingId),
+  ],
 );
 
 export const userRelations = relations(user, ({ many }) => ({
