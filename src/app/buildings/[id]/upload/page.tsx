@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { uploadContract } from "@/lib/actions";
+import { requireBuildingAccess } from "@/lib/access";
 
 // US-001: send a contract document for a building
 export default async function UploadContractPage({
@@ -8,6 +10,13 @@ export default async function UploadContractPage({
 }) {
   const { id } = await params;
   const buildingId = Number(id);
+
+  try {
+    await requireBuildingAccess(buildingId);
+  } catch {
+    redirect("/");
+  }
+
   const action = uploadContract.bind(null, buildingId);
 
   return (

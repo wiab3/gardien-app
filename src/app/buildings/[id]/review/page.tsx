@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { obligations } from "@/db/schema";
 import { approveObligation, discardObligation, updateObligation } from "@/lib/actions";
+import { requireBuildingAccess } from "@/lib/access";
 
 // US-003: review & validate extracted obligations before they hit the registry
 export default async function ReviewObligationsPage({
@@ -11,6 +13,12 @@ export default async function ReviewObligationsPage({
 }) {
   const { id } = await params;
   const buildingId = Number(id);
+
+  try {
+    await requireBuildingAccess(buildingId);
+  } catch {
+    redirect("/");
+  }
 
   const pending = await db
     .select()

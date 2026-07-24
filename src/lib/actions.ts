@@ -14,12 +14,23 @@ import {
   assignments,
 } from "@/db/schema";
 import { extractObligationsFromContract } from "@/lib/extraction";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { requireAdministrateur } from "@/lib/access";
+import { requireAdministrateur, requireBuildingAccess } from "@/lib/access";
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "./storage/contracts";
 
+// Story 1.5: cabinetId must be set from the caller's session, not left null —
+// the Portefeuille (src/app/page.tsx) now filters by cabinetId, so an
+// unscoped Immeuble would vanish from everyone's view immediately.
+// Any authenticated Compte (Administrateur or Gestionnaire) may create one —
+// nothing in the PRD/epics restricts this to Administrateur.
 export async function createBuilding(formData: FormData) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session || session.user.cabinetId == null) {
+    throw new Error("Connexion requise");
+  }
+
   const name = String(formData.get("name") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim();
   const postalCode = String(formData.get("postalCode") ?? "").trim();
@@ -28,13 +39,15 @@ export async function createBuilding(formData: FormData) {
     throw new Error("Nom, adresse et code postal sont requis");
   }
 
-  await db.insert(buildings).values({ name, address, postalCode });
+  await db.insert(buildings).values({ name, address, postalCode, cabinetId: session.user.cabinetId });
   revalidatePath("/");
   redirect("/");
 }
 
 // US-001: upload a contract for a building, then kick off extraction (US-002)
 export async function uploadContract(buildingId: number, formData: FormData) {
+  await requireBuildingAccess(buildingId);
+
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Aucun fichier envoyé");
@@ -77,6 +90,8 @@ export async function updateObligation(
   buildingId: number,
   formData: FormData,
 ) {
+  await requireBuildingAccess(buildingId);
+
   const label = String(formData.get("label") ?? "").trim();
   const periodicity = String(formData.get("periodicity") ?? "").trim();
   const nextDueDate = String(formData.get("nextDueDate") ?? "").trim();
@@ -91,6 +106,8 @@ export async function updateObligation(
 }
 
 export async function approveObligation(obligationId: number, buildingId: number) {
+  await requireBuildingAccess(buildingId);
+
   await db
     .update(obligations)
     .set({ status: "approved" })
@@ -101,6 +118,8 @@ export async function approveObligation(obligationId: number, buildingId: number
 }
 
 export async function discardObligation(obligationId: number, buildingId: number) {
+  await requireBuildingAccess(buildingId);
+
   await db.delete(obligations).where(eq(obligations.id, obligationId));
 
   revalidatePath(`/buildings/${buildingId}/review`);

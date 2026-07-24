@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { buildings, obligations } from "@/db/schema";
+import { requireBuildingAccess } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,12 @@ export default async function BuildingRegistryPage({
 }) {
   const { id } = await params;
   const buildingId = Number(id);
+
+  try {
+    await requireBuildingAccess(buildingId);
+  } catch {
+    redirect("/");
+  }
 
   const [building] = await db
     .select()

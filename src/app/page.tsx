@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { buildings } from "@/db/schema";
+import { buildings, assignments } from "@/db/schema";
 import { createBuilding } from "@/lib/actions";
 import { LoginForm } from "./login-form";
 import { LogoutButton } from "./logout-button";
@@ -20,7 +21,35 @@ export default async function HomePage() {
     );
   }
 
-  const allBuildings = await db.select().from(buildings);
+  // AD-6: Portefeuille scopé par Rôle — un Administrateur voit tous les
+  // Immeubles de son Cabinet, un Gestionnaire uniquement ceux qui lui sont
+  // assignés (Story 1.4). cabinetId est nullable au niveau du type
+  // (additionalField, required: false) même si toujours défini en pratique
+  // — même garde défensive qu'administration/page.tsx (Story 1.3).
+  if (session.user.cabinetId == null) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <LoginForm />
+      </div>
+    );
+  }
+  const cabinetId = session.user.cabinetId;
+
+  const allBuildings =
+    session.user.role === "administrateur"
+      ? await db.select().from(buildings).where(eq(buildings.cabinetId, cabinetId))
+      : await db
+          .select({
+            id: buildings.id,
+            name: buildings.name,
+            address: buildings.address,
+            postalCode: buildings.postalCode,
+            cabinetId: buildings.cabinetId,
+            createdAt: buildings.createdAt,
+          })
+          .from(buildings)
+          .innerJoin(assignments, eq(assignments.buildingId, buildings.id))
+          .where(and(eq(assignments.userId, session.user.id), eq(buildings.cabinetId, cabinetId)));
 
   return (
     <div className="space-y-10">
