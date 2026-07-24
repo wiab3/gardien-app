@@ -1,15 +1,34 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { buildings } from "@/db/schema";
 import { createBuilding } from "@/lib/actions";
+import { LoginForm } from "./login-form";
+import { LogoutButton } from "./logout-button";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <LoginForm />
+      </div>
+    );
+  }
+
   const allBuildings = await db.select().from(buildings);
 
   return (
     <div className="space-y-10">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted">Connecté en tant que {session.user.email}</p>
+        <LogoutButton />
+      </div>
+
       <section>
         <h1 className="mb-4 text-2xl font-semibold">Portefeuille d'immeubles</h1>
         {allBuildings.length === 0 ? (
