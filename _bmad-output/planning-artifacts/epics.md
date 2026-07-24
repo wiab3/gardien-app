@@ -99,9 +99,10 @@ Afin qu'un cabinet pilote puisse commencer à utiliser Gardien.
 **When** j'exécute le provisionnement (nom du cabinet, email/mot de passe admin)
 **Then** un Cabinet est créé avec un Compte Administrateur rattaché, capable de se connecter
 
-**Given** des Immeubles existent déjà en base (données brownfield)
-**When** la migration s'exécute
-**Then** chaque Immeuble existant est rattaché à un Cabinet — aucun Immeuble orphelin
+**Given** des Immeubles existent déjà en base (données brownfield) et qu'aucun Cabinet n'a encore été provisionné
+**When** le tout premier provisionnement s'exécute
+**Then** chaque Immeuble existant est rattaché à ce premier Cabinet — aucun Immeuble orphelin
+**And** ce rattachement est un backfill ponctuel : les provisionnements suivants (2e cabinet pilote, etc.) ne touchent jamais les Immeubles déjà rattachés à un autre Cabinet
 **And** pas d'interface publique — provisionnement interne uniquement
 
 ### Story 1.2: Connexion à un Compte (FR6)

@@ -41,7 +41,9 @@
       "Bash(curl -fsSL https://superwhisper.com/install-cli.sh -o /private/tmp/claude-501/-Users-william-Downloads-gardien-app/22bcf14f-9cfd-4a89-9649-85ad067202da/scratchpad/install-cli.sh)",
       "Bash(bash /private/tmp/claude-501/-Users-william-Downloads-gardien-app/22bcf14f-9cfd-4a89-9649-85ad067202da/scratchpad/install-cli.sh)",
       "Bash(python3 *)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(cp \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/.working/key-fiche-immeuble.html\" \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/mockups/fiche-immeuble.html\")",
+      "Bash(cp \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/.working/key-interrogation.html\" \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/mockups/interrogation.html\")"
     ],
     "deny": []
   }

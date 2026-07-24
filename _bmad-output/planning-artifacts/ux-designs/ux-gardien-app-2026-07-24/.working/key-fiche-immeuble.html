@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Gardien — Fiche Immeuble</title>
+<style>
+/*
+  Illustre : DESIGN.md (Colors, Typography, Shapes, Components: file-drop-zone,
+  badge-confidence-low, badge-approved, button-primary, button-secondary)
+  EXPERIENCE.md (Information Architecture: Fiche Immeuble hub ;
+  Component Patterns: File drop zone, Ligne du Registre, Bouton Exporter la base de PPT ;
+  State Patterns: Extraction en cours)
+  Etat canonique : Registre + un document en cours d'analyse (etat alternatif porteur).
+*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif;
+  background: #FAF8F3;
+  color: #131F33;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.browser-frame {
+  max-width: 1040px;
+  margin: 24px auto;
+  border: 1px solid #E9EDF1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #FAF8F3;
+}
+.browser-chrome {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E9EDF1;
+  padding: 10px 16px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dot { width: 10px; height: 10px; border-radius: 9999px; background: #E9EDF1; }
+.page { padding: 32px 40px; }
+.crumb { font-size: 13px; color: #5B6B82; margin-bottom: 8px; }
+h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.01em; }
+.address { color: #5B6B82; font-size: 13px; margin-top: 4px; margin-bottom: 32px; }
+
+.section-gap { margin-top: 48px; }
+h2 { font-size: 20px; font-weight: 600; margin-bottom: 16px; }
+
+.dropzone {
+  background: #FFFFFF;
+  border: 1.5px dashed #E9EDF1;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dropzone-label { font-size: 15px; }
+.dropzone-hint { color: #5B6B82; font-size: 13px; margin-top: 4px; }
+
+.doc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid #E9EDF1;
+}
+.doc-name { font-size: 14px; }
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.badge-analyzing { background: #E9EDF1; color: #5B6B82; }
+.badge-low { background: #C97A1B; color: #1A1208; }
+.badge-approved { background: #1E7A5A; color: #FFFFFF; }
+
+.registre-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.registre-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #FFFFFF;
+  border: 1px solid #E9EDF1;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+.registre-label { font-weight: 500; font-size: 14px; }
+.registre-meta { color: #5B6B82; font-size: 13px; margin-top: 2px; }
+.registre-due { font-size: 13px; color: #5B6B82; }
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid #E9EDF1;
+  color: #131F33;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-primary {
+  background: #1E7A5A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+  <div class="browser-frame">
+    <div class="browser-chrome">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="page">
+      <div class="crumb">Portefeuille &gt; Immeuble</div>
+      <h1>12 rue des Lilas</h1>
+      <div class="address">75011 Paris</div>
+
+      <section>
+        <div class="registre-header">
+          <h2>Registre</h2>
+          <button class="btn-secondary">Exporter la base de PPT</button>
+        </div>
+
+        <div class="registre-row">
+          <div>
+            <div class="registre-label">Contrôle désenfumage</div>
+            <div class="registre-meta">Annuelle · Prestataire : Sécurincendie SARL</div>
+          </div>
+          <div class="registre-due">Échéance : 14 sept. 2026</div>
+        </div>
+        <div class="registre-row">
+          <div>
+            <div class="registre-label">Vérification extincteurs</div>
+            <div class="registre-meta">Annuelle · Prestataire : ExtinPro</div>
+          </div>
+          <div class="registre-due">Échéance : 2 nov. 2026</div>
+        </div>
+      </section>
+
+      <section class="section-gap">
+        <h2>Documents déposés</h2>
+        <div class="dropzone">
+          <div>
+            <div class="dropzone-label">Glissez un contrat, un rapport ou un carnet d'entretien</div>
+            <div class="dropzone-hint">PDF, scan ou Excel</div>
+          </div>
+          <button class="btn-secondary">Parcourir</button>
+        </div>
+
+        <div class="doc-row">
+          <div class="doc-name">Contrat maintenance ascenseur — Otis 2026.pdf</div>
+          <span class="badge badge-low">à valider</span>
+        </div>
+        <div class="doc-row">
+          <div class="doc-name">Rapport désenfumage 2026.pdf</div>
+          <span class="badge badge-analyzing">En cours d'analyse</span>
+        </div>
+        <div class="doc-row">
+          <div class="doc-name">Contrat extincteurs 2025.pdf</div>
+          <span class="badge badge-approved">Approuvée</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

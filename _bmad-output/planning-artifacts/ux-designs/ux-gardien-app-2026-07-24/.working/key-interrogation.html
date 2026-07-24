@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Gardien — Interrogation des contrats</title>
+<style>
+/*
+  Illustre : DESIGN.md (Components: qa-answer-card, button-primary)
+  EXPERIENCE.md (Component Patterns: Panneau Interrogation des contrats ;
+  State Patterns: Aucune réponse trouvée ; Key Flows: UJ-2 Léa)
+  Deux etats dans ce fichier : reponse trouvee (canonique, colonne gauche)
+  et aucune information trouvee (etat alternatif porteur, colonne droite).
+*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif;
+  background: #FAF8F3;
+  color: #131F33;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 24px;
+}
+.columns { display: flex; gap: 24px; max-width: 1040px; margin: 0 auto; flex-wrap: wrap; }
+.panel {
+  flex: 1;
+  min-width: 420px;
+  background: #FAF8F3;
+  border: 1px solid #E9EDF1;
+  border-radius: 16px;
+  padding: 28px;
+}
+.caption { font-size: 12px; color: #5B6B82; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+h2 { font-size: 20px; font-weight: 600; margin-bottom: 16px; }
+.question-box {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+input {
+  flex: 1;
+  border: 1px solid #E9EDF1;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #FFFFFF;
+  color: #131F33;
+}
+.btn-primary {
+  background: #1E7A5A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.answer-card {
+  background: #FFFFFF;
+  border: 1px solid #E9EDF1;
+  border-radius: 16px;
+  padding: 20px;
+}
+.answer-text { font-size: 15px; margin-bottom: 12px; }
+.answer-source { font-size: 13px; color: #5B6B82; }
+.answer-empty { font-size: 15px; color: #131F33; }
+</style>
+</head>
+<body>
+  <div class="columns">
+    <div class="panel">
+      <div class="caption">Réponse trouvée — canonique</div>
+      <h2>Interroger les contrats</h2>
+      <div class="question-box">
+        <input value="Quel est le délai d'intervention prévu pour un ascenseur en panne ?" readonly />
+        <button class="btn-primary">Rechercher</button>
+      </div>
+      <div class="answer-card">
+        <div class="answer-text">Le contrat de maintenance ascenseur prévoit une intervention sous 4h ouvrées en cas de panne bloquante.</div>
+        <div class="answer-source">Source : Contrat maintenance ascenseur — Otis 2026.pdf</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="caption">Aucune information trouvée — état alternatif</div>
+      <h2>Interroger les contrats</h2>
+      <div class="question-box">
+        <input value="Quelle est la fréquence de nettoyage des vitres du hall ?" readonly />
+        <button class="btn-primary">Rechercher</button>
+      </div>
+      <div class="answer-card">
+        <div class="answer-empty">Aucune information trouvée dans les contrats de cet immeuble.</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
