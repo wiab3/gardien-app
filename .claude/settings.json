@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dig *)",
+      "Bash(python3 _bmad/scripts/resolve_customization.py *)",
+      "Bash(python3 .claude/skills/bmad-architecture/scripts/lint_spine.py *)"
+    ]
+  }
+}
