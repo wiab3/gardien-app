@@ -40,7 +40,8 @@
       "Bash(uv run *)",
       "Bash(curl -fsSL https://superwhisper.com/install-cli.sh -o /private/tmp/claude-501/-Users-william-Downloads-gardien-app/22bcf14f-9cfd-4a89-9649-85ad067202da/scratchpad/install-cli.sh)",
       "Bash(bash /private/tmp/claude-501/-Users-william-Downloads-gardien-app/22bcf14f-9cfd-4a89-9649-85ad067202da/scratchpad/install-cli.sh)",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "WebSearch"
     ],
     "deny": []
   }
