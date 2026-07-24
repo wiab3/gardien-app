@@ -1,6 +1,10 @@
+---
+baseline_commit: f8b03644283fa2a0b72ee384c5824cc8cccdb1ee
+---
+
 # Story 1.1: Provisionnement d'un Cabinet et de son premier Compte Administrateur
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -18,25 +22,25 @@ Afin qu'un cabinet pilote puisse commencer à utiliser Gardien.
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1 — Installer et configurer Better Auth (AC: 1)**
-  - [ ] `npm install better-auth @better-auth/drizzle-adapter`
-  - [ ] Créer `src/lib/auth.ts` : `betterAuth({ database: drizzleAdapter(db, { provider: "pg" }), emailAndPassword: { enabled: true }, user: { additionalFields: { role: { type: ["gestionnaire", "administrateur"], required: true, input: false }, cabinetId: { type: "number", required: true, input: false } } } })`
-  - [ ] `role` et `cabinetId` sont `input: false` — server-owned, jamais fournis par un formulaire client (pas de self-service, cf. AC 3)
-  - [ ] Exécuter `npx auth@latest generate` pour produire les tables `user`/`session`/`account`/`verification` (+ `role`, `cabinetId`) dans `src/db/schema.ts`
-- [ ] **Task 2 — Étendre le schéma pour le Cabinet (AC: 1, 2)**
-  - [ ] Ajouter à `src/db/schema.ts` : table `cabinets` (`id` serial PK, `name` text not null, `createdAt` timestamp default now)
-  - [ ] Ajouter à `buildings` : colonne `cabinetId` (integer, FK → `cabinets.id`, **nullable** — voir Dev Notes sur pourquoi pas NOT NULL dans cette story)
-  - [ ] `npm run db:generate` puis `npm run db:migrate`
-- [ ] **Task 3 — Script de provisionnement interne (AC: 1, 2, 3)**
-  - [ ] Créer `src/scripts/provision-cabinet.ts` (même pattern que `src/db/migrate.ts` : exécuté via `tsx`, pas de route HTTP, pas de Server Action)
-  - [ ] Paramètres en ligne de commande ou variables d'env : nom du cabinet, email admin, mot de passe admin
-  - [ ] Créer la ligne `cabinets`, puis créer le Compte via l'API serveur Better Auth (`auth.api.signUpEmail` ou équivalent) avec `role: "administrateur"` et `cabinetId` pointant vers le Cabinet créé
-  - [ ] Backfill : `if ((await db.select().from(cabinets)).length === 1)` (le cabinet qu'on vient de créer est le seul) → `UPDATE buildings SET cabinet_id = ce_cabinet WHERE cabinet_id IS NULL`. Sinon (un Cabinet existait déjà avant ce provisionnement) → ne toucher aucun Immeuble existant, conformément à l'AC 2.
-  - [ ] Ajouter un script npm (`package.json`) pointant vers ce fichier, cohérent avec le pattern existant (`"db:migrate": "tsx src/db/migrate.ts"`)
-- [ ] **Task 4 — Vérifier la non-régression**
-  - [ ] `npm run typecheck` passe
-  - [ ] `npm run build` passe (le build Docker utilise un `DATABASE_URL` factice — ne pas ajouter d'appel DB au moment du build)
-  - [ ] La page d'accueil (`src/app/page.tsx`, liste des Immeubles) continue de fonctionner sans modification — elle n'a pas encore de notion de Cabinet, ce n'est pas le rôle de cette story de l'y ajouter (voir Dev Notes)
+- [x] **Task 1 — Installer et configurer Better Auth (AC: 1)**
+  - [x] `npm install better-auth @better-auth/drizzle-adapter`
+  - [x] Créer `src/lib/auth.ts` : `betterAuth({ database: drizzleAdapter(db, { provider: "pg" }), emailAndPassword: { enabled: true }, user: { additionalFields: { role: { type: ["gestionnaire", "administrateur"], required: true, input: false }, cabinetId: { type: "number", required: true, input: false } } } })`
+  - [x] `role` et `cabinetId` sont `input: false` — server-owned, jamais fournis par un formulaire client (pas de self-service, cf. AC 3)
+  - [x] Exécuter le générateur Better Auth (`@better-auth/cli generate`, pas `auth@latest generate` — voir Completion Notes) pour produire les tables `user`/`session`/`account`/`verification` (+ `role`, `cabinetId`), fusionnées dans `src/db/schema.ts`
+- [x] **Task 2 — Étendre le schéma pour le Cabinet (AC: 1, 2)**
+  - [x] Ajouter à `src/db/schema.ts` : table `cabinets` (`id` serial PK, `name` text not null, `createdAt` timestamp default now)
+  - [x] Ajouter à `buildings` : colonne `cabinetId` (integer, FK → `cabinets.id`, **nullable** — voir Dev Notes sur pourquoi pas NOT NULL dans cette story)
+  - [x] `npm run db:generate` → `drizzle/0001_noisy_alice.sql` généré et relu (8 tables, `buildings.cabinet_id` bien nullable, `user.cabinet_id` NOT NULL avec FK). `npm run db:migrate` **non exécuté par l'agent** — nécessite une DB Postgres locale accessible et une action explicite de l'utilisateur (voir Completion Notes)
+- [x] **Task 3 — Script de provisionnement interne (AC: 1, 2, 3)**
+  - [x] Créer `src/scripts/provision-cabinet.ts` (même pattern que `src/db/migrate.ts` : exécuté via `tsx`, pas de route HTTP, pas de Server Action)
+  - [x] Paramètres en ligne de commande : nom du cabinet, email admin, mot de passe admin
+  - [x] Créer la ligne `cabinets`, puis créer le Compte via `auth.api.signUpEmail` (role/cabinetId patchés juste après par UPDATE direct — `input: false` empêche de les passer au moment du signUp, voir Dev Notes)
+  - [x] Backfill conditionné à « premier Cabinet » (`allCabinets.length === 1` après insertion) → `UPDATE buildings ... WHERE cabinet_id IS NULL`. Sinon aucun Immeuble existant n'est touché.
+  - [x] Script npm ajouté : `"provision:cabinet": "tsx src/scripts/provision-cabinet.ts"`
+- [x] **Task 4 — Vérifier la non-régression**
+  - [x] `npm run typecheck` — passe, aucune erreur
+  - [x] `npm run build` — passe avec un `DATABASE_URL` factice, aucun appel DB au build
+  - [x] `src/app/page.tsx` non modifié — build le confirme (route `/` compile et se génère sans erreur). Vérification runtime complète (dépôt réel en DB) non faite : aucune instance Postgres locale disponible dans cet environnement — voir Completion Notes
 
 ## Dev Notes
 
@@ -67,10 +71,31 @@ Afin qu'un cabinet pilote puisse commencer à utiliser Gardien.
 
 ### Agent Model Used
 
-_À renseigner par l'agent dev._
+Claude Sonnet 5 (bmad-dev-story)
 
 ### Debug Log References
 
+- `npm install better-auth @better-auth/drizzle-adapter` a échoué initialement : `better-auth@1.6.24` exige `drizzle-orm@^0.45.2` / `drizzle-kit@>=0.31.4` en peer dependencies, incompatible avec la version alors verrouillée (`0.38.4`/`0.30.6`, validée par l'architecture). Confirmé via `npm view better-auth peerDependencies` — ce n'était pas propre au sous-package adapter mais à `better-auth` lui-même. Décision utilisateur : monter `drizzle-orm`/`drizzle-kit` vers leurs dernières versions (`0.45.2`/`0.31.10`), qui satisfont exactement l'exigence. `npm run db:generate` a confirmé que le format de snapshot existant (`version: "7"`) reste compatible — aucune migration de format nécessaire.
+- Premier essai de `user.cabinetId` en `NOT NULL` (calqué sur le générateur Better Auth) : incompatible avec le flux réel, `signUpEmail` ne peut pas fournir un champ `input: false` à la création, et il n'existe pas de valeur de repli valide pour `cabinetId` (violerait la FK vers `cabinets`). Corrigé : `cabinetId` nullable + `role` avec `defaultValue: "gestionnaire"` (satisfait la contrainte NOT NULL de `role` à la création), tous deux patchés par un `UPDATE` direct juste après `signUpEmail` — pattern "Direct Database Operations" documenté par Better Auth pour les champs server-owned.
+- `npm run db:migrate` **non exécuté** : aucune instance Postgres locale accessible dans cet environnement (pas de `pg_isready`/`docker`), et l'utilisateur a refusé que j'exporte `DATABASE_URL` depuis `.env` pour tenter la connexion. La migration est générée et relue (`drizzle/0001_keen_inhumans.sql`) mais pas appliquée — à faire manuellement (`npm run db:migrate`) avant tout test réel du script de provisionnement.
+
 ### Completion Notes List
 
+- Better Auth configuré avec l'adapter Drizzle (`src/lib/auth.ts`), email+mot de passe uniquement, `role`/`cabinetId` en `additionalFields` server-owned (`input: false`).
+- Schéma étendu (`src/db/schema.ts`) : table `cabinets`, `buildings.cabinetId` (nullable), tables Better Auth (`user`, `session`, `account`, `verification`) fusionnées manuellement depuis le générateur officiel (`@better-auth/cli generate` — la story mentionnait `npx auth@latest generate`, qui n'est pas la bonne commande ; la CLI correcte est `@better-auth/cli`).
+- Script `src/scripts/provision-cabinet.ts` : crée un Cabinet + Compte Administrateur, backfill ponctuel des Immeubles orphelins au tout premier provisionnement uniquement.
+- `npm run typecheck` et `npm run build` passent tous les deux sans erreur.
+- **Non fait, hors périmètre assumé de cette story** : `db:migrate` (nécessite une DB réelle + accord explicite, voir Debug Log) et toute correction de `createBuilding` (gap documenté dans les Dev Notes, à traiter dans une story future une fois l'auth/session posée).
+- Dépendance non planifiée mais nécessaire : `drizzle-orm` et `drizzle-kit` montés de `0.38.4`/`0.30.6` à `0.45.2`/`0.31.10` pour satisfaire la peer dependency de Better Auth — validé avec l'utilisateur avant de procéder.
+- `npm audit` signale 7 vulnérabilités préexistantes (esbuild via drizzle-kit, postcss/sharp via next) sans lien avec cette story — non traitées, `npm audit fix --force` proposerait de redescendre Next.js, ce qui rouvrirait la CVE corrigée précédemment. À signaler séparément, pas dans le cadre de la story 1.1.
+
 ### File List
+
+- `package.json` (modifié — deps + script `provision:cabinet`)
+- `package-lock.json` (modifié)
+- `src/lib/auth.ts` (nouveau)
+- `src/scripts/provision-cabinet.ts` (nouveau)
+- `src/db/schema.ts` (modifié — `cabinets`, `buildings.cabinetId`, tables Better Auth)
+- `drizzle/0001_keen_inhumans.sql` (nouveau, non appliqué)
+- `drizzle/meta/0001_snapshot.json` (nouveau)
+- `drizzle/meta/_journal.json` (modifié)

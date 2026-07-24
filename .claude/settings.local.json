@@ -43,7 +43,14 @@
       "Bash(python3 *)",
       "WebSearch",
       "Bash(cp \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/.working/key-fiche-immeuble.html\" \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/mockups/fiche-immeuble.html\")",
-      "Bash(cp \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/.working/key-interrogation.html\" \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/mockups/interrogation.html\")"
+      "Bash(cp \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/.working/key-interrogation.html\" \"/Users/william/Downloads/gardien-app/_bmad-output/planning-artifacts/ux-designs/ux-gardien-app-2026-07-24/mockups/interrogation.html\")",
+      "Bash(npm install *)",
+      "Bash(npm view *)",
+      "Bash(npx drizzle-kit *)",
+      "Bash(npx --yes @better-auth/cli@latest generate --help)",
+      "Bash(npx *)",
+      "Bash(pg_isready -h localhost -p 5432)",
+      "Bash(npm run *)"
     ],
     "deny": []
   }
