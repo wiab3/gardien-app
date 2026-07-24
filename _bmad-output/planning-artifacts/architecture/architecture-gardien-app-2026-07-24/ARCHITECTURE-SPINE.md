@@ -88,6 +88,12 @@ graph TD
 - **Prevents:** l'extraction (FR-2) qui garde le texte OCRisé en mémoire locale du job sans le persister, alors que l'interrogation des contrats (FR-12, AD-4) suppose pouvoir le relire — les deux resteraient conformes à la lettre d'AD-3/AD-4 mais incompatibles en pratique.
 - **Rule:** le job d'extraction écrit le texte brut OCRisé/lu du Contrat en base avant de retourner (nouveau champ sur `contracts`, voir Structural Seed). L'interrogation des contrats (FR-12) lit uniquement ce texte persisté — elle ne relance jamais d'OCR ni de re-parsing.
 
+### AD-8 — PostgreSQL hébergé chez Supabase, région Paris — Postgres managé uniquement
+
+- **Binds:** déploiement, `DATABASE_URL`
+- **Prevents:** un fournisseur DB au choix incohérent entre dev/prod, ou l'adoption non voulue d'Auth/Storage Supabase qui entrerait en conflit avec Better Auth (AD-2) et le volume `UPLOAD_DIR` (AD-5).
+- **Rule:** `DATABASE_URL` pointe vers une instance Supabase (région Paris) — Postgres standard, aucun changement de code Drizzle/schéma requis. Seul le service Postgres de Supabase est utilisé ; Auth et Storage Supabase restent hors périmètre, Better Auth et le volume `UPLOAD_DIR` continuent de gouverner ces domaines. Répond à la condition d'hébergement France du PRD (§7) pour la résidence physique de la donnée ; Supabase Inc. étant une société américaine, la souveraineté juridique (exposition théorique CLOUD Act) n'est pas résolue par ce choix — acceptée comme compromis pour un side business en phase pilote.
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -105,7 +111,7 @@ graph TD
 | Next.js | 15.5.21 (existant, verrouillé) |
 | React / React DOM | 19.2.8 (existant, verrouillé) |
 | TypeScript | 5.9.3 (existant, verrouillé) |
-| Drizzle ORM / drizzle-kit | 0.38.4 / 0.30.6 (existant, verrouillé) |
+| Drizzle ORM / drizzle-kit | 0.45.2 / 0.31.10 (verrouillé, monté pendant Story 1.1 — peer dependency de better-auth) |
 | PostgreSQL (driver `postgres`) | 3.4.9 (existant, verrouillé) |
 | better-auth | ^1.6.24 (vérifié npm, 2026-07-24) |
 | pg-boss | ^12.26.1 (vérifié npm, 2026-07-24) |
@@ -181,6 +187,5 @@ src/
 - **Fournisseur d'envoi d'email** pour le digest hebdomadaire — non tranché.
 - **Montée de version TypeScript** — l'écosystème a déjà avancé à TypeScript 6/7 (réécriture Go, juillet 2026) pendant que ce projet reste sur la lignée 5.x (5.9.3 verrouillé). Pas bloquant pour le V1, mais un coût de migration à anticiper.
 - **Vercel a racheté Better Auth (2026-07-07)**, 17 jours avant ce spine. Reste MIT et gouvernance ouverte selon leur annonce — net positif pour AD-2, mais à surveiller si la feuille de route change.
-- **Hébergeur / région de déploiement** — le PRD (§7) pose l'hébergement France comme condition de confiance RGPD ; ce spine fixe la forme du déploiement (AD-5) mais pas le fournisseur ni la région, à trancher avant mise en production.
 - **Isolation stricte au niveau base (Row-Level Security Postgres)** — V1 s'appuie uniquement sur le helper applicatif (AD-6) ; à reconsidérer si la confiance dans l'isolation applicative devient insuffisante.
 - **Inventaire des équipements techniques, relances prestataires, import automatique, note économies** — hors périmètre V1 (voir PRD §5/§6.2), donc hors périmètre de ce spine.

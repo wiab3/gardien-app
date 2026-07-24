@@ -50,6 +50,10 @@ async function main() {
   if (isFirstCabinet) {
     console.log("Immeubles existants rattachés à ce Cabinet (premier provisionnement).");
   }
+
+  // The shared `db` client (src/db/index.ts) keeps a pooled connection open,
+  // which would otherwise keep this script's process alive indefinitely.
+  process.exit(0);
 }
 
 main().catch((err) => {
