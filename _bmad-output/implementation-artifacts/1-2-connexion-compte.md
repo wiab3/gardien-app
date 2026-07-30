@@ -4,7 +4,7 @@ baseline_commit: bdd3b8cafac8906b8ae6c0af410ce9b2a97db7bb
 
 # Story 1.2: Connexion à un Compte (FR6)
 
-Status: review
+Status: done
 
 ## Story
 

@@ -4,7 +4,7 @@ baseline_commit: 3cca975494975d5912bb3ce74c40cc730705302e
 
 # Story 1.3: Création d'un Compte Gestionnaire
 
-Status: review
+Status: done
 
 ## Story
 

@@ -4,7 +4,7 @@ baseline_commit: f8b03644283fa2a0b72ee384c5824cc8cccdb1ee
 
 # Story 1.1: Provisionnement d'un Cabinet et de son premier Compte Administrateur
 
-Status: review
+Status: done
 
 ## Story
 

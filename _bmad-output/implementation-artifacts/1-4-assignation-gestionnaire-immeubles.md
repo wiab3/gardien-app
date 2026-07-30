@@ -4,7 +4,7 @@ baseline_commit: 3eb66fb0c9108dcfdadb5602be6bc95f90f997be
 
 # Story 1.4: Assignation d'un Gestionnaire à des Immeubles (FR7)
 
-Status: review
+Status: done
 
 ## Story
 

@@ -4,7 +4,7 @@ baseline_commit: 281b4d3eb7e091f4382f61be7ff6c932c381ae1a
 
 # Story 1.5: Accès scopé par Rôle (FR8, AD-6)
 
-Status: review
+Status: done
 
 ## Story
 
