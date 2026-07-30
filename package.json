@@ -10,13 +10,15 @@
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "provision:cabinet": "tsx src/scripts/provision-cabinet.ts"
+    "provision:cabinet": "tsx src/scripts/provision-cabinet.ts",
+    "worker": "tsx src/worker/index.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.6.25",
     "better-auth": "^1.6.25",
     "drizzle-orm": "^0.45.2",
     "next": "^15.5.21",
+    "pg-boss": "^12.26.2",
     "postgres": "^3.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

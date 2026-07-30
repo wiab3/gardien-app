@@ -40,10 +40,15 @@ export const contracts = pgTable("contracts", {
   filename: text("filename").notNull(),
   storagePath: text("storage_path").notNull(),
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
+  // AD-7: raw OCR'd/read text, persisted by the extraction job (Story 2.2) so
+  // contracts-qa (FR-12, later) never re-runs OCR. Null until the job runs;
+  // can stay null if extraction couldn't read anything (unreadable scan).
+  extractedText: text("extracted_text"),
 });
 
 // status: 'pending_review' -> shown for validation (US-003)
 //         'approved'       -> part of the official registry (US-004)
+//         'rejected'       -> excluded from the registry, never shown again (Story 2.4)
 export const obligations = pgTable("obligations", {
   id: serial("id").primaryKey(),
   contractId: integer("contract_id")
@@ -57,7 +62,7 @@ export const obligations = pgTable("obligations", {
   nextDueDate: date("next_due_date").notNull(),
   provider: text("provider"),
   confidence: text("confidence", { enum: ["high", "low"] }).notNull(),
-  status: text("status", { enum: ["pending_review", "approved"] })
+  status: text("status", { enum: ["pending_review", "approved", "rejected"] })
     .notNull()
     .default("pending_review"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

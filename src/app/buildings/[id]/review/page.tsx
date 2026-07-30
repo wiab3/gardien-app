@@ -2,8 +2,9 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { obligations } from "@/db/schema";
-import { approveObligation, discardObligation, updateObligation } from "@/lib/actions";
+import { approveObligation, rejectObligation, updateObligation } from "@/lib/actions";
 import { requireBuildingAccess } from "@/lib/access";
+import { RejectObligationButton } from "@/app/reject-obligation-button";
 
 // US-003: review & validate extracted obligations before they hit the registry
 export default async function ReviewObligationsPage({
@@ -33,9 +34,9 @@ export default async function ReviewObligationsPage({
       )}
       <div className="space-y-4">
         {pending.map((o) => {
-          const update = updateObligation.bind(null, o.id, buildingId);
-          const approve = approveObligation.bind(null, o.id, buildingId);
-          const discard = discardObligation.bind(null, o.id, buildingId);
+          const update = updateObligation.bind(null, o.id);
+          const approve = approveObligation.bind(null, o.id);
+          const reject = rejectObligation.bind(null, o.id);
 
           return (
             <div
@@ -64,10 +65,8 @@ export default async function ReviewObligationsPage({
                     Valider dans le registre
                   </button>
                 </form>
-                <form action={discard}>
-                  <button type="submit" className="rounded border border-slate-300 px-3 py-1.5 text-sm">
-                    Supprimer
-                  </button>
+                <form action={reject}>
+                  <RejectObligationButton />
                 </form>
               </div>
             </div>

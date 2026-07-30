@@ -26,7 +26,7 @@ export default async function UploadContractPage({
         <input
           type="file"
           name="file"
-          accept=".pdf,.jpg,.jpeg,.png"
+          accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv"
           required
           className="block w-full text-sm"
         />

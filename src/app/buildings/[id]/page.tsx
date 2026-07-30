@@ -46,12 +46,26 @@ export default async function BuildingRegistryPage({
             {building.address}, {building.postalCode}
           </p>
         </div>
-        <Link
-          href={`/buildings/${buildingId}/upload`}
-          className="rounded bg-tampon px-4 py-2 text-sm font-medium text-white"
-        >
-          Envoyer un contrat
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href={`/buildings/${buildingId}/ask`}
+            className="rounded border border-slate-300 px-4 py-2 text-sm font-medium"
+          >
+            Poser une question
+          </Link>
+          <a
+            href={`/buildings/${buildingId}/ppt-export`}
+            className="rounded border border-slate-300 px-4 py-2 text-sm font-medium"
+          >
+            Générer la base de PPT
+          </a>
+          <Link
+            href={`/buildings/${buildingId}/upload`}
+            className="rounded bg-tampon px-4 py-2 text-sm font-medium text-white"
+          >
+            Envoyer un contrat
+          </Link>
+        </div>
       </div>
 
       <table className="w-full border-collapse overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">

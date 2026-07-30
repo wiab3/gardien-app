@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/db";
 import {
@@ -13,12 +13,19 @@ import {
   user as userTable,
   assignments,
 } from "@/db/schema";
-import { extractObligationsFromContract } from "@/lib/extraction";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { requireAdministrateur, requireBuildingAccess } from "@/lib/access";
+import { enqueueContractExtraction } from "@/lib/queue";
+import { sanitizeFilename } from "@/lib/filename";
+import { answerQuestionAboutBuilding, type ContractsQaAnswer } from "@/lib/contracts-qa";
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "./storage/contracts";
+// FR1/AC1: PDF, scan (image), or Excel. Matches the upload page's `accept` list.
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".xlsx", ".xls", ".csv"];
+// Matches the Server Actions `bodySizeLimit: "20mb"` (next.config) — reject
+// earlier with a clear message instead of letting the framework cut it off.
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 // Story 1.5: cabinetId must be set from the caller's session, not left null —
 // the Portefeuille (src/app/page.tsx) now filters by cabinetId, so an
@@ -44,7 +51,8 @@ export async function createBuilding(formData: FormData) {
   redirect("/");
 }
 
-// US-001: upload a contract for a building, then kick off extraction (US-002)
+// Story 2.1: upload a contract for a building, then enqueue extraction (AD-3,
+// Story 2.2) instead of running it inline in the Server Action.
 export async function uploadContract(buildingId: number, formData: FormData) {
   await requireBuildingAccess(buildingId);
 
@@ -52,9 +60,19 @@ export async function uploadContract(buildingId: number, formData: FormData) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Aucun fichier envoyé");
   }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error("Fichier trop volumineux (20 Mo maximum)");
+  }
+  if (!ALLOWED_EXTENSIONS.includes(path.extname(file.name).toLowerCase())) {
+    throw new Error("Type de fichier non autorisé (PDF, scan ou Excel uniquement)");
+  }
 
   await mkdir(UPLOAD_DIR, { recursive: true });
-  const storagePath = path.join(UPLOAD_DIR, `${Date.now()}-${file.name}`);
+  // NFR3: file.name is untrusted client input. path.basename strips any
+  // directory components (defeats "../../etc/..." traversal) before
+  // sanitizeFilename transliterates accents and restricts characters.
+  const safeName = sanitizeFilename(path.basename(file.name));
+  const storagePath = path.join(UPLOAD_DIR, `${Date.now()}-${safeName}`);
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(storagePath, buffer);
 
@@ -63,66 +81,142 @@ export async function uploadContract(buildingId: number, formData: FormData) {
     .values({ buildingId, filename: file.name, storagePath })
     .returning();
 
-  const extracted = await extractObligationsFromContract(storagePath);
-
-  if (extracted.length > 0) {
-    await db.insert(obligations).values(
-      extracted.map((o) => ({
-        contractId: contract.id,
-        buildingId,
-        label: o.label,
-        periodicity: o.periodicity,
-        nextDueDate: o.nextDueDate,
-        provider: o.provider,
-        confidence: o.confidence,
-        status: "pending_review" as const,
-      })),
-    );
+  try {
+    await enqueueContractExtraction(contract.id);
+  } catch {
+    // Don't leave an orphaned contract row with no queued job (AC 2) —
+    // roll back so the user gets a clear error and can retry the deposit.
+    await db.delete(contracts).where(eq(contracts.id, contract.id));
+    await unlink(storagePath).catch(() => {});
+    throw new Error("Échec de l'enfilage de l'extraction, merci de réessayer");
   }
 
   revalidatePath(`/buildings/${buildingId}`);
   redirect(`/buildings/${buildingId}/review`);
 }
 
-// US-003: manager edits/approves extracted obligations before they hit the registry
-export async function updateObligation(
-  obligationId: number,
+// Story 4.1: not a mutation (no DB write, no revalidatePath) — an assumed
+// exception to AD-1's letter ("every mutation goes through actions.ts").
+// actions.ts is the project's only "use server" boundary, and this needs to
+// be called directly from a client component with a captured return value
+// (src/app/buildings/[id]/ask/ask-form.tsx), which a classic <form action>
+// mutation doesn't give inline.
+export type AskAboutBuildingContractsResult =
+  | { ok: true; result: ContractsQaAnswer }
+  | { ok: false; error: string };
+
+// Post-review: errors are returned as data, not thrown — Next.js redacts the
+// message of an uncaught Server Action error in production builds (generic
+// "An error occurred..." + digest), which would silence exactly the French
+// messages this action is designed to surface (AD-6/AC 3's "accès refusé",
+// AC 2's empty-question guard). requireBuildingAccess still runs first.
+export async function askAboutBuildingContracts(
   buildingId: number,
-  formData: FormData,
-) {
-  await requireBuildingAccess(buildingId);
+  question: string,
+): Promise<AskAboutBuildingContractsResult> {
+  try {
+    await requireBuildingAccess(buildingId);
+  } catch {
+    return { ok: false, error: "Accès refusé à cet Immeuble" };
+  }
+
+  if (!question.trim()) {
+    return { ok: false, error: "La question ne peut pas être vide" };
+  }
+
+  const result = await answerQuestionAboutBuilding(buildingId, question);
+  return { ok: true, result };
+}
+
+// Shared by updateObligation/approveObligation/rejectObligation: reload the
+// Obligation, authorize against its *real* buildingId (never a caller-supplied
+// one), and use one indistinguishable error for "doesn't exist" vs "exists but
+// caller has no access" so a bad id can't be used as an existence oracle.
+async function loadOwnedObligation(obligationId: number) {
+  if (!Number.isInteger(obligationId)) {
+    throw new Error("Obligation introuvable ou accès refusé");
+  }
+
+  const [obligation] = await db.select().from(obligations).where(eq(obligations.id, obligationId));
+  if (!obligation) {
+    throw new Error("Obligation introuvable ou accès refusé");
+  }
+
+  try {
+    await requireBuildingAccess(obligation.buildingId);
+  } catch {
+    throw new Error("Obligation introuvable ou accès refusé");
+  }
+
+  return obligation;
+}
+
+// Story 2.3: manager edits an extracted obligation before it hits the registry.
+export async function updateObligation(obligationId: number, formData: FormData) {
+  const obligation = await loadOwnedObligation(obligationId);
+
+  if (obligation.status !== "pending_review") {
+    throw new Error("Seules les Obligations à valider peuvent être modifiées");
+  }
 
   const label = String(formData.get("label") ?? "").trim();
   const periodicity = String(formData.get("periodicity") ?? "").trim();
   const nextDueDate = String(formData.get("nextDueDate") ?? "").trim();
   const provider = String(formData.get("provider") ?? "").trim();
 
-  await db
+  if (!label || !periodicity || !nextDueDate || Number.isNaN(Date.parse(nextDueDate))) {
+    throw new Error("Libellé, périodicité et échéance (date valide) sont requis");
+  }
+
+  // Status re-checked atomically with the write: if the obligation was
+  // approved/discarded/edited concurrently since loadOwnedObligation's read,
+  // this matches zero rows instead of silently overwriting that change.
+  const [updated] = await db
     .update(obligations)
     .set({ label, periodicity, nextDueDate, provider: provider || null })
-    .where(eq(obligations.id, obligationId));
+    .where(and(eq(obligations.id, obligationId), eq(obligations.status, "pending_review")))
+    .returning();
 
-  revalidatePath(`/buildings/${buildingId}/review`);
+  if (!updated) {
+    throw new Error("Cette Obligation a été modifiée entre-temps, merci de réessayer");
+  }
+
+  revalidatePath(`/buildings/${obligation.buildingId}/review`);
 }
 
-export async function approveObligation(obligationId: number, buildingId: number) {
-  await requireBuildingAccess(buildingId);
+export async function approveObligation(obligationId: number) {
+  const obligation = await loadOwnedObligation(obligationId);
 
-  await db
+  const [updated] = await db
     .update(obligations)
     .set({ status: "approved" })
-    .where(eq(obligations.id, obligationId));
+    .where(and(eq(obligations.id, obligationId), eq(obligations.status, "pending_review")))
+    .returning();
 
-  revalidatePath(`/buildings/${buildingId}/review`);
-  revalidatePath(`/buildings/${buildingId}`);
+  if (!updated) {
+    throw new Error("Seules les Obligations à valider peuvent être approuvées");
+  }
+
+  revalidatePath(`/buildings/${obligation.buildingId}/review`);
+  revalidatePath(`/buildings/${obligation.buildingId}`);
 }
 
-export async function discardObligation(obligationId: number, buildingId: number) {
-  await requireBuildingAccess(buildingId);
+// Story 2.4: soft-reject — status change, not a delete, so the row (and the
+// fact it was considered and rejected) is preserved instead of destroyed.
+export async function rejectObligation(obligationId: number) {
+  const obligation = await loadOwnedObligation(obligationId);
 
-  await db.delete(obligations).where(eq(obligations.id, obligationId));
+  const [updated] = await db
+    .update(obligations)
+    .set({ status: "rejected" })
+    .where(and(eq(obligations.id, obligationId), eq(obligations.status, "pending_review")))
+    .returning();
 
-  revalidatePath(`/buildings/${buildingId}/review`);
+  if (!updated) {
+    throw new Error("Cette Obligation a été modifiée entre-temps, merci de réessayer");
+  }
+
+  revalidatePath(`/buildings/${obligation.buildingId}/review`);
 }
 
 // Story 1.3: an Administrateur creates a Gestionnaire account, rattaché to

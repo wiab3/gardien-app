@@ -1,0 +1,1 @@
+ALTER TABLE "contracts" ADD COLUMN "extracted_text" text;

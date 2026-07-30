@@ -45,3 +45,27 @@ export async function requireBuildingAccess(buildingId: number) {
 
   return session;
 }
+
+// AD-6 scoping rule, callable without a session (Story 3.1's digest job has
+// no request context — it iterates every Compte, not one). Both callers of
+// this rule (this and requireBuildingAccess) must agree: a Gestionnaire only
+// sees buildings they're assigned to AND that belong to their own Cabinet —
+// the cabinetId check matters as defense-in-depth, since nothing at the
+// schema level guarantees an assignment's building is in the assignee's
+// Cabinet.
+export async function getAccessibleBuildingIds(account: {
+  id: string;
+  role: "gestionnaire" | "administrateur";
+  cabinetId: number;
+}): Promise<number[]> {
+  const rows =
+    account.role === "administrateur"
+      ? await db.select({ id: buildings.id }).from(buildings).where(eq(buildings.cabinetId, account.cabinetId))
+      : await db
+          .select({ id: buildings.id })
+          .from(buildings)
+          .innerJoin(assignments, eq(assignments.buildingId, buildings.id))
+          .where(and(eq(assignments.userId, account.id), eq(buildings.cabinetId, account.cabinetId)));
+
+  return rows.map((b) => b.id);
+}
